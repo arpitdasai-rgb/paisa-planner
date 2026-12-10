@@ -611,7 +611,7 @@ A snapshot is saved once a month (`assets` with `kind:'snap'`) to draw the trend
 - **HTML escaping:** all user text goes through `esc()`.
 - **Delete my account** removes identity data and keeps the family's shared history.
 - **Policies:** `privacy.html` and `terms.html`, linked from Settings and More.
-- **Region:** Supabase project in Mumbai (South Asia), as the PRD asks.
+- **Region:** the PRD asks for Mumbai (South Asia). The live project was created in Tokyo; `docs/MOVE-TO-MUMBAI.md` has the steps to move before real families join.
 
 ---
 
