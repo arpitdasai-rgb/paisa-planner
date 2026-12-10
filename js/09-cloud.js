@@ -4,7 +4,7 @@
 /* ================= cloud: Supabase database + Google sign-in ================= */
 const CFG=window.PAISA_CONFIG||{};
 const CLOUD=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
-const SUPABASE_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+const SUPABASE_JS='js/vendor/supabase-2.45.4.js';   // shipped with the app (and cached offline), not loaded from a CDN
 let SB=null,FID=null,MEMBERS=[],INVITES=[],EMAIL='',MYNAME='',MYAVATAR='',CH=null,DOCS_READY=false,PENDING=0,STARTED=null;
 let INVROLE='member',INVMSG='',CONFIRMFN=null,FAMNAME='';
 const ROLEN={owner:'Owner',admin:'Admin',member:'Member',viewer:'Viewer'};
@@ -100,14 +100,20 @@ async function loadMembers(){
   if(!me){clearFamilyCache();toast('You are no longer in this family.');return cloudNoFamily()}
   setRoleFrom(me.role);
   INVITES=[];
-  if(canAdmin()){const r=await SB.from('invites').select('id,email,role,expires_at').eq('family_id',FID).eq('status','pending').order('created_at');INVITES=(r.data||[]).filter(i=>new Date(i.expires_at)>new Date())}
+  // pending invites, plus ones that ran out in the last 30 days (shown with "Send again"); newest per email
+  if(canAdmin()){const since=new Date(Date.now()-30*864e5).toISOString();const r=await SB.from('invites').select('id,email,role,expires_at,status').eq('family_id',FID).in('status',['pending','expired']).gte('expires_at',since).order('created_at',{ascending:false});
+    const seen=new Set(),mem=new Set(MEMBERS.map(x=>(x.email||'').toLowerCase()));INVITES=(r.data||[]).filter(i=>{const e=(i.email||'').toLowerCase();if(seen.has(e)||mem.has(e))return false;seen.add(e);return true}).map(i=>({...i,expired:i.status==='expired'||new Date(i.expires_at)<=new Date()}))}
   scheduleRender();
 }
 
+// Full-screen status and error pages share the sign-in look (logo, Fraunces heading, Manrope text).
+function statusScreen(h,p,btn){return screen(`<main class="signin"><div class="mark drop" style="width:88px;height:88px;border-radius:24px">${GULLAK}</div><p class="si-name">Paisa Planner</p>${h?`<h1 class="si-h">${h}</h1>`:''}<p class="si-p" ${btn?'':'role="status"'}>${p}</p>${btn||''}</main>`)}
 /* -- sign-in flow -- */
 async function cloudBoot(){
-  screen('<div class="empty-state" style="padding-top:30vh">Signing you in…</div>');
-  try{await loadScript(SUPABASE_JS)}catch(e){return screen(`<div class="empty-state" style="padding-top:26vh"><h2>Can't load sign-in</h2><p>Check your internet connection and open the app again.</p><button class="btn" data-act="reload">Try again</button></div>`)}
+  screen(`<main class="signin" aria-busy="true"><div class="mark drop" style="width:88px;height:88px;border-radius:24px">${GULLAK}</div><p class="si-name">Paisa Planner</p><p class="si-p" role="status">Signing you in…</p></main>`);
+  try{await loadScript(SUPABASE_JS)}catch(e){return screen(`<main class="signin"><div class="mark drop" style="width:88px;height:88px;border-radius:24px">${GULLAK}</div><p class="si-name">Paisa Planner</p>
+    <h1 class="si-h">Sign-in didn’t load</h1><p class="si-p">Check your internet and try again. Or keep going on this phone for now, and sign in later to share with family.</p>
+    <button class="btn primary block" data-act="reload">Try again</button><button class="link si-try" data-act="trytry">Use it on this phone for now</button></main>`)}
   SB=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const q=new URLSearchParams(location.search);const oauthErr=q.get('error_description')||q.get('error');
   const {data}=await SB.auth.getSession();
@@ -145,7 +151,7 @@ async function afterSignIn(user){
   const cached=lsGet('paisa-fid-'+ME);
   if(cached){FID=cached;startCloud()}       // open instantly from this device's copy
   const {data,error}=await SB.from('family_members').select('family_id,role').eq('user_id',ME).maybeSingle();
-  if(error){if(!cached)screen(`<div class="empty-state" style="padding-top:26vh"><h2>Can't reach your budget</h2><p>Check your connection and try again.</p><button class="btn" data-act="reload">Try again</button></div>`);return}
+  if(error){if(!cached)statusScreen('Can’t reach your budget','Check your internet and try again.','<button class="btn primary block" data-act="reload">Try again</button>');return}
   if(!data){if(cached)clearFamilyCache();return cloudNoFamily()}
   setRoleFrom(data.role);
   if(data.family_id!==FID){if(cached)clearFamilyCache();FID=data.family_id;STARTED=null;startCloud()}else scheduleRender();
@@ -162,18 +168,22 @@ async function startCloud(){
     .on('postgres_changes',{event:'*',schema:'public',table:'family_members',filter:'family_id=eq.'+FID},()=>loadMembers())
     .subscribe();
   try{await loadAllDocs();stale=false}catch(e){
-    if(!DOCS_READY){STARTED=null;return screen(`<div class="empty-state" style="padding-top:26vh"><h2>Can't load your family budget</h2><p>${esc(isNetErr(e)?'Check your internet connection.':errMsg(e))}</p><button class="btn" data-act="reload">Try again</button></div>`)}
+    if(!DOCS_READY){STARTED=null;return statusScreen('Can’t load your family budget',`${esc(isNetErr(e)?'Check your internet connection.':errMsg(e))}`,'<button class="btn primary block" data-act="reload">Try again</button>')}
     stale=true;scheduleRender();
   }
   await loadMembers();flushOut();checkSchema();setTimeout(()=>{if(!$('#sheetRoot').innerHTML)memberWelcome()},900);syncPush().then(on=>{if(route==='prefs')scheduleRender();if(!on)setTimeout(()=>checkReminders(),1200)});
 }
 window.addEventListener('online',()=>{if(MODE==='cloud'){flushOut().then(()=>loadAllDocs().catch(()=>{}))}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&MODE==='cloud'&&navigator.onLine){loadMembers();flushOut()}});
+// Back in the app: phones drop the live connection in the background, so fetch what changed meanwhile
+// (only rows newer than the last sync), at most every 20 seconds.
+let lastResync=0;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&MODE==='cloud'&&navigator.onLine&&DOCS_READY){loadMembers();const now=Date.now();
+  flushOut().then(()=>{if(now-lastResync<20000)return;lastResync=now;return loadAllDocs().then(()=>scheduleRender())}).catch(()=>{})}});
 
 /* -- no family yet: accept an invite or start one -- */
 async function cloudNoFamily(){
   MODE='nofamily';if(CH&&SB)SB.removeChannel(CH);CH=null;FID=null;STARTED=null;DOCS_READY=false;COLS.forEach(c=>D[c]={});memo={};
-  screen('<div class="empty-state" style="padding-top:30vh">Checking for invites…</div>');
+  statusScreen('','Checking for invites…');
   const {data}=await SB.from('invites').select('id,role,expires_at,family_name,inviter_name').eq('email',EMAIL).eq('status','pending').order('created_at',{ascending:false});
   const invs=(data||[]).filter(i=>new Date(i.expires_at)>new Date());
   let localN=0;try{const o=JSON.parse(lsGet('paisa-local')||'null');if(o&&o.settings&&o.settings.main)localN=Object.keys(o.tx||{}).length+1}catch(e){}
@@ -225,14 +235,14 @@ function inviteMessage(email,role){
   const fam=S()?S().name:'our family budget';
   return `${MYNAME} invited you to "${fam}" on Paisa Planner as ${ROLEN[role]}.\n\nOpen ${location.origin+location.pathname} and tap "Continue with Google" using ${email}. The invite expires in 7 days.`;
 }
-async function sendInvite(el){
-  const email=val('inv-email').trim().toLowerCase();
+async function sendInvite(el,again){
+  const email=again?again.email:val('inv-email').trim().toLowerCase();if(again)INVROLE=again.role;
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Enter a valid Gmail address.');return}
   el.disabled=true;
   const {error}=await SB.rpc('invite_member',{p_email:email,p_role:INVROLE});
   el.disabled=false;
   if(error){toast(errMsg(error));return}
-  log('invited','member',email+' as '+ROLEN[INVROLE]);
+  log(again?'re-invited':'invited','member',email+' as '+ROLEN[INVROLE]);
   loadMembers();copyInvite(email,INVROLE,true);
 }
 function copyInvite(email,role,fresh){

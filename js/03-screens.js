@@ -109,7 +109,7 @@ function budgetRow(c,k){
   else if(over)right=`<span class="over">${fmt(-c.left)} over</span> <span class="muted">of ${fmt(c.budget)}</span>`;
   else right=`${fmt(c.left)} left <span class="muted">of ${fmt(c.budget)}</span>`;
   const tag=canAdmin()?'button':'div';
-  return `<${tag} class="brow" ${canAdmin()?`data-act="editcat" data-id="${c.id}"`:''}><div class="brow-top">${icon(c)}<span class="n">${esc(c.name)}${c.archived?' <span class="small muted">archived</span>':''}${c.dueDay?` <span class="small muted">· due ${c.dueDay}</span>`:''}</span><span class="v num small">${right}</span>${canAdmin()?CHEV:''}</div><div class="pbar slim"><i style="width:${pct*100}%;background:${col}"></i></div></${tag}>`;
+  return `<${tag} class="brow" ${canAdmin()?`data-act="editcat" data-id="${c.id}"`:''}><div class="brow-top">${icon(c)}<span class="n">${esc(c.name)}${c.archived?' <span class="small muted">archived</span>':''}${c.dueDay?` <span class="small muted">· due ${c.dueDay}</span>`:''}</span><span class="v num small">${right}</span>${canAdmin()?CHEV:''}</div>${c.budget>0||inc?`<div class="pbar slim"><i style="width:${pct*100}%;background:${col}"></i></div>`:''}</${tag}>`;
 }
 function budgetView(){
   const m=month(VM);
@@ -123,7 +123,7 @@ function budgetView(){
     ${hideInc()?'':`<div class="p3"><div class="p3h"><span>Money in</span><b class="num">${fmt(P.inAvail)}</b></div><div class="p3s">${fmt(m.open)} at the start${ov?' (set)':''} + ${fmt(m.income)} received${m.incomeToCome?` · ${fmt(m.incomeToCome)} to come`:''}</div></div>`}
     <div class="p3"><div class="p3h"><span>Commitments</span><b class="num">${fmt(P.commit)}</b></div>${bar(P.commitPaid,P.commit)}<div class="p3s">Bills and EMIs · ${fmt(P.commitPaid)} paid, ${fmt(Math.max(0,P.commit-P.commitPaid))} to go</div></div>
     <div class="p3"><div class="p3h"><span>Savings</span><b class="num">${fmt(P.save)}</b></div>${bar(P.saveDone,P.save,'good')}<div class="p3s">${fmt(P.saveDone)} put away${P.save>P.saveDone?`, ${fmt(P.save-P.saveDone)} to go`:''}</div></div>
-    <div class="p3 free"><div class="p3h"><span>Free to spend</span><b class="num ${P.free<0?'over':''}">${fmt(P.free)}</b></div>${bar(P.everyday,P.free>0?P.free:1,P.everyday>P.free?'bad':'')}<div class="p3s">${fmt(P.everyday)} spent on everyday things · <b class="${P.freeLeft<0?'over':''}">${fmt(P.freeLeft)} left</b></div></div>
+    <div class="p3 free"><div class="p3h"><span>Left to spend</span><b class="num ${spendable(m,VM)<0?'over':''}">${fmt(spendable(m,VM))}</b></div>${bar(P.everyday,P.free>0?P.free:1,P.everyday>P.free?'bad':'')}<div class="p3s">${fmt(P.free)} free after bills and savings · ${fmt(P.everyday)} spent</div></div>
     <div class="btns" style="margin-top:4px">${canAdmin()&&VM===curKey()?'<button class="btn primary sm" data-act="startmonth">Replan this month</button>':''}${canAdmin()?'<button class="btn sm" data-act="bedit">Edit budgets</button><button class="btn sm" data-act="editopen">Starting money</button>':''}<button class="btn sm" data-act="breakdown">How it adds up</button></div>
   </section>
   ${bl.length?`<a class="trow billsrow" href="#bills"><span class="ti">${ui('receipt',20)}</span><span class="tt"><b>Bills & EMIs</b><small>${bPaid} of ${bl.length} done${bDue?` · <span class="over">${bDue} overdue</span>`:''}</small></span>${CHEV}</a>`:''}
@@ -132,8 +132,7 @@ function budgetView(){
     ${cs.map(c=>budgetRow(c,VM)).join('')||`<p class="small muted" style="margin:4px 0">No categories yet.</p>`}
     ${canAdmin()?`<button class="link small" data-act="addcat" data-sec="${s.k}" style="padding:8px 0 4px">+ Add ${s.k==='income'?'an income source':s.k==='debt'?'a loan or EMI':'a category'}</button>`:''}
     </section>`}).join('')}
-  ${canAdmin()?`<button class="link small" data-act="clearmonth" style="padding:0 2px">Clear data for ${mLong(VM)}…</button>`:''}
-  ${canAdmin()?`<p class="small muted" style="margin:0 2px">Everyday categories don't need limits: free to spend is what's left after commitments and savings. Tap a category to rename it, set a due day, a limit, move or archive it.</p>`:''}
+  ${canAdmin()?`<p class="small muted" style="margin:0 2px">Everyday categories don't need limits: Left to spend already counts commitments and savings. Tap a category to rename it, set a due day, a limit, move or archive it.</p>`:''}
   </div>`;
 }
 function budgetEditView(m){
@@ -187,12 +186,12 @@ function billsView(){
   const row=b=>{
     let sub;
     if(b.st==='paid')sub=`Paid ${fmt(b.actual)}`;else if(b.st==='skip')sub='Skipped this month';
-    else if(b.st==='overdue')sub=`Was due ${relDay(b.due)}`;else{const r=relDay(b.due);sub=`Goes out ${r}${r.startsWith('on ')?'':' · '+dShort(b.due)}`}
+    else if(b.st==='overdue')sub=`Was due ${lateDay(b.due)}`;else{const r=relDay(b.due);sub=`Goes out ${r}${r.startsWith('on ')?'':' · '+dShort(b.due)}`}
     const acts=!canWrite()||b.st==='paid'?'':b.st==='skip'?`<button class="btn sm" data-act="unskip" data-id="${b.id}">Undo</button>`:`<button class="btn sm ${b.st==='overdue'?'primary':''}" data-act="paybill" data-id="${b.id}">Paid</button><button class="btn sm" data-act="skip" data-id="${b.id}">Skip</button>`;
     return `<div class="row ${b.st==='paid'||b.st==='skip'?'done':''}">${icon(b)}<div class="grow"><div class="t">${esc(b.name)}</div><div class="s ${b.st==='overdue'?'over':''}">${sub}</div>${acts?`<div class="btns bacts">${acts}</div>`:''}</div><div class="amt num" style="align-self:flex-start;margin-top:2px">${fmt(b.st==='paid'?b.actual:b.budget)}</div></div>`;
   };
   return topbar('Bills & EMIs',{back:'home'})+`<div class="stack">
-  <p class="heroline" style="margin:0">${bl.length?`${paid} of ${bl.length} paid. <b class="num">${fmt(toGo)}</b> still to go out in ${mLong(VM)}.`:'Give Bills or Debt categories a due day on the Budget tab to track them here.'}</p>
+  <p class="heroline" style="margin:0">${bl.length?`${paid} of ${bl.length} paid. <b class="num">${fmt(toGo)}</b> still to go out in ${mLong(VM)}.`:'Give a bill or EMI a due day on the Month tab (tap it) to track it here.'}</p>
   ${groups.slice(0,3).filter(g=>g[1].length).map(([n,items])=>`<section class="sect"><h2 style="margin-bottom:4px;${n==='Overdue'?'color:var(--bad)!important':''}">${n}</h2>${items.map(row).join('')}</section>`).join('')}
   ${groups[3][1].length?`<details class="more"><summary>Done · ${groups[3][1].length} ${CHEV}</summary>${groups[3][1].map(row).join('')}</details>`:''}
   <button class="link small" data-act="prefsec" data-k="reminders">Reminder settings</button>
@@ -210,6 +209,8 @@ function reportsView(){
   const sum=f=>withData.reduce((t,r)=>t+f(r),0);
   const inc=sum(r=>r.inc),sav=sum(r=>r.sav);
   const plan=sum(r=>r.m.planned),used=sum(r=>r.m.spent);
+  const ysw=`<div class="mswitch" style="align-self:flex-start"><button data-act="yprev" aria-label="Previous year">${ui('back',20)}</button><span class="num">${reportYear}</span><button data-act="ynext" aria-label="Next year">${ui('next',20)}</button></div>`;
+  if(!withData.length||!(inc>0||used>0))return topbar('Yearly report',{month:false,back:'home'})+`<div class="stack">${ysw}<section class="card"><p class="empty-state" style="margin:0">${reportYear>Number(curKey().slice(0,4))?`${reportYear} hasn’t started yet.`:`Not enough logged in ${reportYear} yet. Once income and spending are in, this shows how the year went: what came in, what you saved, and how close you stayed to plan.`}</p></section></div>`;
   const max=Math.max(1,...rows.map(r=>Math.max(r.inc,r.sav+r.be+r.emi)));
   const W=340,H=150,bw=W/12;
   const chart=`<svg class="chart" viewBox="0 0 ${W} ${H+20}" width="100%" role="img" aria-label="Income and outflow by month">
@@ -220,10 +221,10 @@ function reportsView(){
       return out+`<text x="${x+bw/2}" y="${H+14}" text-anchor="middle">${MON[i][0]}</text>`}).join('')}
     <text x="2" y="${H-H*.92-3}">${fmtShort(max)}</text></svg>`;
   return topbar('Yearly report',{month:false,back:'home'})+`<div class="stack">
-  <div class="mswitch" style="align-self:flex-start"><button data-act="yprev" aria-label="Previous year">${ui('back',20)}</button><span class="num">${reportYear}</span><button data-act="ynext" aria-label="Next year">${ui('next',20)}</button></div>
+  ${ysw}
   <section class="card" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:left">
     <div><div class="label">Income</div><div class="num" style="font-weight:700;font-size:17px">${fmtShort(inc)}</div></div>
-    <div><div class="label">Savings rate</div><div class="num" style="font-weight:700;font-size:17px">${inc?Math.round(sav/inc*100)+'%':'–'}</div></div>
+    <div><div class="label">Savings rate</div><div class="num" style="font-weight:700;font-size:17px">${inc?Math.round(sav/inc*100)+'%':'No income yet'}</div></div>
     <div><div class="label">Plan used</div><div class="num ${used>plan&&plan?'over':''}" style="font-weight:700;font-size:17px">${plan?Math.round(used/plan*100)+'%':'–'}</div></div>
   </section>
   <section class="card">${chart}<div class="legend"><span><span class="sw" style="background:var(--c-income)"></span>Income</span><span><span class="sw" style="background:var(--c-debt)"></span>Total outflow</span></div></section>
@@ -301,7 +302,7 @@ function prefsView(){
     ${STANDALONE?'<p class="small muted" style="margin:0">Installed. Paisa Planner opens from your home screen and works offline.</p>':INSTALL_EVT?'<p class="small muted" style="margin:0 0 10px">Add Paisa Planner to your home screen. It opens full screen and works offline.</p><button class="btn primary" data-act="install">Install app</button>':IS_IOS?'<p class="small muted" style="margin:0">On iPhone: tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>.</p>':'<p class="small muted" style="margin:0">Use your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>'}
   </section>
 `,reminders:`  ${remindersCardHTML()}
-`,lock:`  <section class="card"><h2 style="margin-bottom:6px">App lock</h2><p class="small muted" style="margin:0 0 10px">A 4-digit PIN on this device. The app locks when opened and after 5 minutes in the background.</p>
+`,lock:`  <section class="card"><h2 style="margin-bottom:6px">App lock</h2><p class="small muted" style="margin:0 0 10px">A 4-digit PIN on this phone. It keeps people who pick up your phone out of the app: it locks when opened and after 5 minutes in the background. It is a curtain, not encryption: your budget is not scrambled on the phone. If you forget the PIN, you can remove it after a 1-minute wait without losing anything.</p>
     <div class="btns"><button class="btn" data-act="setpin">${hasPin?'Change PIN':'Set PIN'}</button>${hasPin?'<button class="btn danger" data-act="clearpin">Remove PIN</button>':''}</div></section>
 `,data:`  ${canAdmin()?`<section class="card"><h2 style="margin-bottom:6px">Import from Excel</h2><p class="small muted" style="margin:0 0 10px">Bring in your tracker: a <b>Budget</b> sheet (Section, Category, Budget, Due day) and an <b>Expense Log</b> sheet (Date, Category, Amount, Mode, Note). You'll see a preview before anything is saved.</p>
     <div class="btns"><label class="btn" for="imp-file" style="display:inline-block">Choose .xlsx or .csv</label><input id="imp-file" type="file" accept=".xlsx,.xls,.csv" hidden><button class="btn" data-act="template">Download template</button></div></section>
@@ -312,7 +313,7 @@ function prefsView(){
   </section>
 `,trash:`${trashBody()}`,updates:`${updatesBody()}`,about:`<div class="tcard"><a class="trow" href="privacy.html"><span class="ti">${ui('shield',20)}</span><span class="tt"><b>Privacy policy</b><small>What we store, where, and who can see it</small></span>${CHEV}</a><a class="trow" href="terms.html"><span class="ti">${ui('report',20)}</span><span class="tt"><b>Terms of use</b><small>The rules for using Paisa</small></span>${CHEV}</a></div>
   <p class="small muted" style="margin:0 4px">Amounts are stored in paise and shown with Indian grouping. ${MODE==='cloud'?'Your budget is stored in your family\'s Supabase database and only family members can read it.':'Your data is stored on this device and never sent anywhere.'}</p>
-  <p class="small" style="margin:0 4px"><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms</a></p>
+  <p class="small legal" style="margin:0 4px"><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms</a></p>
 `,danger:`  ${IS_OWNER?`<section class="card"><h2 style="margin-bottom:6px">${MODE==='cloud'?'Delete family budget':'Delete all data'}</h2><p class="small muted" style="margin:0 0 10px">${MODE==='cloud'?'Deletes the family, its members and every category, entry, loan, card and goal from the database for everyone. Back up first if you might need it.':'Removes every category, entry, loan, card, goal and the activity log from this device. Back up first if you might need it.'}</p><button class="btn danger" data-act="wipe">Delete everything…</button></section>`:''}
 `};
   if(PREFSEC&&SEC[PREFSEC]&&SEC[PREFSEC].trim())return `<header class="topbar"><button class="x" data-act="prefback" aria-label="Back to Settings">${ui('back',20)}</button><h1>${PREF_TITLES[PREFSEC]}</h1></header><div class="stack subpage">${SEC[PREFSEC]}</div>`;

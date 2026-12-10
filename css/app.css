@@ -6,28 +6,34 @@
 /* system font sized to Manrope's wider letters, so nothing reflows when Manrope arrives */
 @font-face{font-family:"Manrope Fallback";src:local("Arial"),local("Helvetica Neue"),local("Roboto");size-adjust:110%;ascent-override:97%;descent-override:27%;line-gap-override:0%}
 /* Layout: one phone-width column; sticky month bar on top, five tabs + floating add at the bottom. */
+/* ---------- Design tokens ("Bahi": paper and ink). The only :root blocks in this file. ---------- */
 :root{
-  --bg:#F4F4F2; --surface:#FFFFFF; --sunk:#EDEDEA; --ink:#121314; --muted:#6A6D70; --line:#E3E3DF;
-  --accent:#111213; --accent-ink:#FFFFFF; --accent-soft:#ECECEA; --hero:#F1F1EE; --nav:#0D0E0F; --nav-ink:#8C8F93; --gold:#E9B44C;
-  --good:#1D7F52; --good-soft:#DDF1E6; --bad:#BF3328; --bad-soft:#FBE3E0; --warn:#9A6411; --warn-soft:#FBEED6;
-  --c-income:#7C8A84; --c-savings:#2C47C9; --c-bills:#6E82DA; --c-expenses:#AEB9EA; --c-debt:#15226E;
-  --shadow:0 1px 2px rgba(20,32,27,.06),0 8px 24px rgba(20,32,27,.08);
+  --bg:#F5F0E6; --surface:#FFFCF6; --sunk:#ECE4D4; --ink:#1F1B16; --muted:#5F574B; --line:#E2D8C5; --rule:rgba(31,27,22,.05);
+  --accent:#1F1B16; --accent-ink:#FFFCF6; --accent-soft:#ECE4D4; --hero:#EEE5D2; --nav:#1F1B16; --nav-ink:#B0A595;
+  --gold:#E3A21A; --clay:#C8643B; --mark-now:#A86E00;
+  --good:#2B7548; --good-soft:#E1EEDF; --bad:#AE3724; --bad-soft:#F7E2DA; --warn:#865A00; --warn-soft:#F6EACB;
+  --c-income:#8C8478; --c-savings:#2B7548; --c-bills:#C8643B; --c-expenses:#E3A21A; --c-debt:#5B3A29;
+  --shadow:0 1px 2px rgba(60,40,10,.06),0 10px 28px rgba(60,40,10,.08);
+  --f-num:"Fraunces","Fraunces Fallback",Georgia,serif;
   --f-display:"Manrope","Manrope Fallback",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-body:"Manrope","Manrope Fallback",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --r:14px;
+  --sp1:4px; --sp2:8px; --sp3:12px; --sp4:16px; --sp5:24px; --sp6:32px; --tap:44px; --r:14px; --r-sm:10px;
+  --t-cap:12px; --t-sm:13px; --t-md:14px; --t-body:16px; --t-lg:20px; --t-xl:24px; --t-2xl:32px; --t-hero:44px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0C0D0E; --surface:#121415; --sunk:#1D2022; --ink:#F1F2F2; --muted:#9A9EA2; --line:#26292B;
-  --accent:#F3F3F1; --accent-ink:#0C0D0E; --accent-soft:#26282A; --hero:#17191A; --nav:#050606; --nav-ink:#7D8186; --gold:#E9B44C;
-  --good:#5CCB92; --good-soft:#18352A; --bad:#FF8577; --bad-soft:#3D1F1C; --warn:#F2B451; --warn-soft:#3A2E17;
-  --c-income:#8A9893; --c-savings:#8EA2FF; --c-bills:#5E70C4; --c-expenses:#36437D; --c-debt:#CDD6FF;
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}}
+  --bg:#15130F; --surface:#1E1B16; --sunk:#29251E; --ink:#F2EBDD; --muted:#ADA392; --line:#36302A; --rule:rgba(242,235,221,.035);
+  --accent:#F2EBDD; --accent-ink:#15130F; --accent-soft:#29251E; --hero:#1B1813; --nav:#0D0B09; --nav-ink:#958B7B;
+  --gold:#E8B04A; --clay:#E0875F; --mark-now:#E8B04A;
+  --good:#7CC593; --good-soft:#1E3326; --bad:#F0907A; --bad-soft:#3A221B; --warn:#E9BB5C; --warn-soft:#3A2F17;
+  --c-income:#9A9184; --c-savings:#7CC593; --c-bills:#E0875F; --c-expenses:#E8B04A; --c-debt:#C9A58E;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0C0D0E; --surface:#121415; --sunk:#1D2022; --ink:#F1F2F2; --muted:#9A9EA2; --line:#26292B;
-  --accent:#F3F3F1; --accent-ink:#0C0D0E; --accent-soft:#26282A; --hero:#17191A; --nav:#050606; --nav-ink:#7D8186; --gold:#E9B44C;
-  --good:#5CCB92; --good-soft:#18352A; --bad:#FF8577; --bad-soft:#3D1F1C; --warn:#F2B451; --warn-soft:#3A2E17;
-  --c-income:#8A9893; --c-savings:#8EA2FF; --c-bills:#5E70C4; --c-expenses:#36437D; --c-debt:#CDD6FF;
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}
+  --bg:#15130F; --surface:#1E1B16; --sunk:#29251E; --ink:#F2EBDD; --muted:#ADA392; --line:#36302A; --rule:rgba(242,235,221,.035);
+  --accent:#F2EBDD; --accent-ink:#15130F; --accent-soft:#29251E; --hero:#1B1813; --nav:#0D0B09; --nav-ink:#958B7B;
+  --gold:#E8B04A; --clay:#E0875F; --mark-now:#E8B04A;
+  --good:#7CC593; --good-soft:#1E3326; --bad:#F0907A; --bad-soft:#3A221B; --warn:#E9BB5C; --warn-soft:#3A2F17;
+  --c-income:#9A9184; --c-savings:#7CC593; --c-bills:#E0875F; --c-expenses:#E8B04A; --c-debt:#C9A58E;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35); color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;font-optical-sizing:auto;font-feature-settings:normal}
@@ -57,6 +63,7 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:
 .hero .big{font-family:var(--f-display);font-size:clamp(32px,9vw,42px);font-weight:700;letter-spacing:-.02em;line-height:1.05}
 .hero .big.neg{color:var(--bad)}
 .kv{display:flex;justify-content:space-between;gap:12px;padding-block:6px;border-bottom:1px dashed var(--line)}
+.kv-total{border-bottom:0;border-top:1.5px solid var(--ink);margin-top:4px;padding-top:10px}
 .kv:last-child{border-bottom:0}
 /* chips + pills */
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
@@ -124,7 +131,7 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 /* toast */
 .toast span{pointer-events:none}.toast button{pointer-events:auto}
-.toast{pointer-events:none;position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:14px;max-width:calc(100% - 32px);box-shadow:var(--shadow)}
+.toast{pointer-events:none;position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:14px;max-width:calc(100% - 32px);box-shadow:var(--shadow)}
 .toast button{border:0;background:none;color:var(--bg);font-weight:700;text-decoration:underline}
 /* misc */
 .empty-state{text-align:center;padding:28px 12px;color:var(--muted)}
@@ -197,7 +204,7 @@ html{padding-top:env(safe-area-inset-top,0px)}
 .brow:last-of-type{border-bottom:0}
 button.brow:hover{background:var(--sunk)}
 .brow-top{display:flex;align-items:center;gap:12px}
-.brow-top .n{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow-top .n{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere;line-height:1.3}
 .brow-top .v{text-align:right;white-space:nowrap}
 .bsum{padding-block:2px 6px}
 .bedit-bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:15;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--shadow)}
@@ -240,8 +247,6 @@ button.brow:hover{background:var(--sunk)}
    Sources: Apple HIG (44pt touch targets, 17pt body), Material 3 (48dp targets, 4/8dp grid),
    web.dev Core Web Vitals (no layout shift), WCAG 2.2 (2.5.8 target size, 1.4.4 resize text).
    Spacing scale 4·8·12·16·24·32  ·  Type scale 12·13·14·16·20·24·32·44                     */
-:root{--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--sp6:32px;--tap:44px;--r:14px;--r-sm:10px;
-  --t-cap:12px;--t-sm:13px;--t-md:14px;--t-body:16px;--t-lg:20px;--t-xl:24px;--t-2xl:32px;--t-hero:44px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:auto}
 html,body{overscroll-behavior:none}                      /* no rubber-band drag on iPhone */
 body{font-size:var(--t-body);line-height:1.5;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -577,26 +582,6 @@ img{max-width:100%}
 @font-face{font-family:"Fraunces";font-style:normal;font-weight:100 900;font-display:swap;src:url(../fonts/fraunces-latin-ext.woff2) format("woff2");
   unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Fraunces Fallback";src:local("Georgia"),local("Times New Roman");size-adjust:103%;ascent-override:94%;descent-override:24%;line-gap-override:0%}
-:root{
-  --bg:#F5F0E6; --surface:#FFFCF6; --sunk:#ECE4D4; --ink:#1F1B16; --muted:#5F574B; --line:#E2D8C5;
-  --accent:#1F1B16; --accent-ink:#FFFCF6; --accent-soft:#ECE4D4; --hero:#EEE5D2; --nav:#1F1B16; --nav-ink:#B0A595; --gold:#E3A21A; --clay:#C8643B;
-  --good:#2B7548; --good-soft:#E1EEDF; --bad:#AE3724; --bad-soft:#F7E2DA; --warn:#865A00; --warn-soft:#F6EACB;
-  --c-income:#8C8478; --c-savings:#2B7548; --c-bills:#C8643B; --c-expenses:#E3A21A; --c-debt:#5B3A29;
-  --shadow:0 1px 2px rgba(60,40,10,.06),0 10px 28px rgba(60,40,10,.08);
-  --f-num:"Fraunces","Fraunces Fallback",Georgia,serif; --rule:rgba(31,27,22,.05);
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#15130F; --surface:#1E1B16; --sunk:#29251E; --ink:#F2EBDD; --muted:#ADA392; --line:#36302A;
-  --accent:#F2EBDD; --accent-ink:#15130F; --accent-soft:#29251E; --hero:#1B1813; --nav:#0D0B09; --nav-ink:#958B7B; --gold:#E8B04A; --clay:#E0875F;
-  --good:#7CC593; --good-soft:#1E3326; --bad:#F0907A; --bad-soft:#3A221B; --warn:#E9BB5C; --warn-soft:#3A2F17;
-  --c-income:#9A9184; --c-savings:#7CC593; --c-bills:#E0875F; --c-expenses:#E8B04A; --c-debt:#C9A58E;
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35); --rule:rgba(242,235,221,.035); color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#15130F; --surface:#1E1B16; --sunk:#29251E; --ink:#F2EBDD; --muted:#ADA392; --line:#36302A;
-  --accent:#F2EBDD; --accent-ink:#15130F; --accent-soft:#29251E; --hero:#1B1813; --nav:#0D0B09; --nav-ink:#958B7B; --gold:#E8B04A; --clay:#E0875F;
-  --good:#7CC593; --good-soft:#1E3326; --bad:#F0907A; --bad-soft:#3A221B; --warn:#E9BB5C; --warn-soft:#3A2F17;
-  --c-income:#9A9184; --c-savings:#7CC593; --c-bills:#E0875F; --c-expenses:#E8B04A; --c-debt:#C9A58E;
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35); --rule:rgba(242,235,221,.035); color-scheme:dark}
 body,.topbar{background:var(--bg)}
 ::selection{background:color-mix(in srgb,var(--gold) 38%,transparent)}
 :focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
@@ -650,9 +635,6 @@ body,.topbar{background:var(--bg)}
 /* ===== Design-craft pass (Nov 19) ==========================================================
    Sentence-case labels instead of tracked capitals; real icons; focus and meaning-bearing marks
    at 3:1 or better; tabular figures; balanced headings; sign-in as the one persuasive moment. */
-:root{--mark-now:#A86E00}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--mark-now:#E8B04A}}
-:root[data-theme="dark"]{--mark-now:#E8B04A}
 
 /* labels: plain sentence case, the way a ledger heads its columns */
 .label,.dayh,th,.eyebrow,.sect>h2,.sect-head h2,.card>h2,.attn-h,.sect>.eyebrow,.tabs a span,.ptoggle button,.heyebrow,.cs-all,.mt-l,.pr,.hab-v span{text-transform:none;letter-spacing:0}
@@ -778,3 +760,12 @@ body.sheet-open .scrim{background:transparent}
 .qp-sub{padding:6px 0 10px;border-bottom:0}
 .pm-chev{display:inline-flex;transform:rotate(90deg);transition:transform .2s ease-out}.pm-chev.up{transform:rotate(-90deg)}
 @media (prefers-reduced-motion: reduce){.pm-chev{transition:none}}
+
+/* ===== Tap targets (Dec 10): every control at least 44 × 44 px (docs §3.5). Kept last so earlier rules can't shrink them. */
+.btn.sm{min-height:44px}
+.chip{min-height:44px}
+.mswitch button,.heyebrow .ar{width:44px;height:44px;min-width:44px}
+.fbk .link,.si-try{min-height:44px;display:inline-flex;align-items:center;padding-inline:8px}
+.si-fine a,.legal a{display:inline-block;padding:12px 4px;margin:-12px -4px}
+@media (max-width:400px){.mswitch button{width:44px}}
+.mn{margin-right:-.12em}

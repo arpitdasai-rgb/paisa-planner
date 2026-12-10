@@ -37,15 +37,15 @@ function paceHTML(m){
   const note=used>1?`<span class="over">${fmt(P.everyday-P.free)} past free money</span>`:tone?`<span class="fast">${fmt(Math.round(ahead/10000)*10000)} ahead of pace</span>`:'<span>On pace</span>';
   return`<div class="pace" role="img" aria-label="Day ${day} of ${total}. ${Math.round(used*100)} percent of free money used. ${tone==='over'?'Over':tone?'Ahead of pace':'On pace'}.">
     <div class="pace-track"><div class="pace-fill ${tone}" style="width:${Math.min(100,Math.round(used*100))}%"></div><div class="pace-now" style="left:${Math.round(time*100)}%"></div></div>
-    <div class="pace-lbl"><span>Day <b>${day}</b> of ${total} · <b>${Math.round(used*100)}%</b> of free money used</span>${note}</div></div>`;
+    <div class="pace-lbl"><span>Day <b>${day}</b> of ${total} · <b>${used>0&&used<.005?'<1':Math.round(used*100)}%</b> of free money used</span>${note}</div></div>`;
 }
 // The number counts to its new value when it changes (not on first view, not with reduced motion).
 let HERO_LAST=null;
 function heroCount(){
-  const el=document.querySelector('.hero3 .big');if(!el)return;const to=month(VM).left,key=VM;
+  const el=document.querySelector('.hero3 .big');if(!el)return;const to=spendable(month(VM),VM),key=VM;
   const from=HERO_LAST&&HERO_LAST.k===key?HERO_LAST.v:null;HERO_LAST={k:key,v:to};
   if(from==null||from===to||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const t0=performance.now(),D0=520;const step=t=>{const f=Math.min(1,(t-t0)/D0),e=1-Math.pow(1-f,3);el.textContent=fmt(Math.round((from+(to-from)*e)/100)*100);if(f<1)requestAnimationFrame(step);else el.textContent=fmt(to)};
+  const t0=performance.now(),D0=520;const step=t=>{const f=Math.min(1,(t-t0)/D0),e=1-Math.pow(1-f,3);el.textContent=fmt(Math.round((from+(to-from)*e)/100)*100);if(f<1)requestAnimationFrame(step);else el.innerHTML=fmtBig(to)};
   requestAnimationFrame(step);
 }
 // Marigold petals, once, when every bill and EMI of the month is paid or skipped.
@@ -62,28 +62,29 @@ function petalsIfDone(){
 let HVIEW='spend';
 function homeView(){
   const m=month(VM),isCur=VM===curKey(),t=todayISO();
-  const daysLeft=isCur?daysBetween(t,mEnd(VM))+1:0;const free=m.projected;const waitInc=isCur&&m.incomeToCome>0;
+  const daysLeft=isCur?daysBetween(t,mEnd(VM))+1:0;const free=spendable(m,VM);const waitInc=isCur&&m.incomeToCome>0;
   let line;
   if(isCur){
-    line=free>0&&daysLeft>0?`${waitInc?`Once ${fmt(m.incomeToCome)} arrives, that's`:"That's"} <b class="num">${fmt(Math.floor(free/daysLeft/100)*100)} a day</b> for ${daysLeft} day${daysLeft===1?'':'s'}, after planned payments`
-      :free<=0?`Planned payments are ${fmt(-free)} more than what's left`:'';
-  }else if(VM<curKey())line=`${mLong(VM)} closed at <b class="num ${m.close<0?'over':''}">${fmt(m.close)}</b>`;
+    line=free>0&&daysLeft>0?`About <b class="num">${fmt(Math.floor(free/daysLeft/100)*100)} a day</b> for ${daysLeft} day${daysLeft===1?'':'s'}${waitInc?`, counting ${fmt(m.incomeToCome)} still to come in`:''}`
+      :free<=0?`Bills and savings are ${fmt(-free)} more than your money this month`:'';
+  }else if(VM<curKey())line=`${mLong(VM)} is closed. This is what was left at the end`;
   else line=`${mLong(VM)} hasn't started yet`;
   const needs=attentionItems(VM);
   const bills=billsFor(VM);const urgent=bills.find(b=>b.st==='overdue')||bills.find(b=>b.st==='due');
-  const cta=!canWrite()?'':urgent?`<button class="pillbtn" data-act="paybill" data-id="${urgent.id}">Mark ${esc(urgent.name)} paid</button>`:`<button class="pillbtn" data-act="fab">Add expense</button>`;
+  const incDue=needs.find(n=>n.key&&n.key.startsWith('repeat.due')&&n.cat&&n.cat.section==='income'&&n.act);
+  const cta=!canWrite()?'':incDue?`<button class="pillbtn" data-act="${incDue.act.a}" data-id="${incDue.act.id}">${esc(incDue.title)} came in</button>`:urgent?`<button class="pillbtn" data-act="paybill" data-id="${urgent.id}">Mark ${esc(urgent.name)} paid</button>`:`<button class="pillbtn" data-act="fab">Add expense</button>`;
   const dues=bills.filter(b=>b.st==='due'||b.st==='up').slice(0,2);
-  const skipKey=urgent&&canWrite()?'bill.overdue:'+urgent.id:null;const badgeN=needs.filter(n=>n.key!==skipKey).length;
+  const skipKey=!canWrite()?null:incDue?incDue.key:urgent?'bill.overdue:'+urgent.id:null;const badgeN=needs.filter(n=>n.key!==skipKey).length;
   const hero=`<section class="hero2 hero3" aria-label="Left to spend">
-    <div class="hbar"><a class="ibtn" href="#reports" aria-label="Yearly report">${ui('chart')}</a>
+    <div class="hbar"><span class="ibtn-gap" aria-hidden="true"></span>
       <div class="ptoggle" role="group" aria-label="Show"><button data-act="hview" data-k="spend" aria-pressed="${HVIEW==='spend'}">This month${badgeN?`<i class="badge">${badgeN}</i>`:''}</button><button data-act="hview" data-k="recent" aria-pressed="${HVIEW==='recent'}">Recent</button></div>
       <a class="ibtn" href="#prefs" aria-label="Settings">${ui('gear')}</a></div>
     <div class="heyebrow"><button class="ar" data-act="mprev" aria-label="Previous month">${ui('back',20)}</button><span>Left to spend · ${isCur?(daysLeft+' day'+(daysLeft===1?'':'s')+' to go'):mLabel(VM)}</span><button class="ar" data-act="mnext" aria-label="Next month">${ui('next',20)}</button></div>
-    <button class="bigbtn" data-act="breakdown" aria-label="${fmt(m.left)} left to spend. See how it adds up"><span class="big num ${m.left<0&&!waitInc?'neg':''}">${fmt(m.left)}</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-    <p class="heroline">${line}${waitInc&&m.left<=0?'. Below zero only because that income isn\'t logged yet':''}</p>
+    <button class="bigbtn" data-act="breakdown" aria-label="${fmt(free)} left to spend. See how it adds up"><span class="big num ${free<0?'neg':''}">${fmtBig(free)}</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <p class="heroline">${line}</p>
     ${isCur?paceHTML(m):''}
     ${cta}
-    ${isCur&&!needs.some(n=>n.rank===1)&&!catchupHTML()&&!startCardHTML(VM)?nextStepHTML():''}
+    ${isCur&&!needs.length&&!catchupHTML()&&!startCardHTML(VM)?nextStepHTML():''}
   </section>`;
   if(HVIEW==='recent'){
     const list=Object.entries(D.tx).map(([id,x])=>({...x,id})).filter(x=>x&&x.date&&(!hideInc()||isXfer(x)||!(D.cats[x.cat]&&D.cats[x.cat].section==='income'))).sort((a,b)=>b.date.localeCompare(a.date)||(b.at||0)-(a.at||0)).slice(0,15);
@@ -149,7 +150,7 @@ function walletView(){
   const goals=Object.keys(D.goals).length,reps=recList().length;
   const tile=(k,label,val)=>`<button class="mtile" data-act="goplan" data-k="${k}"><span class="mt-l">${label}</span><span class="mt-v">${val}</span></button>`;
   return `<header class="topbar"><h1>Money</h1>${canAdmin()?'<button class="btn sm" data-act="waddmenu">+ Add</button>':''}</header>
-  <section class="wsum"><div class="eyebrow">In ${acctList().length} account${acctList().length===1?'':'s'}</div><div class="bigc num">${fmt(tot)}</div>${dues?`<div class="small muted">Card dues ${fmt(dues)}</div>`:''}</section>
+  <section class="wsum"><div class="eyebrow">In ${acctList().length} account${acctList().length===1?'':'s'}</div><div class="bigc num">${fmt(tot)}</div>${dues?`<div class="small muted">Card dues ${fmt(dues)}</div>`:''}${acctList().length?`<p class="small muted" style="margin:4px auto 0;max-width:34ch">What your bank accounts hold, from the balances you entered plus entries since. It can differ from the budget’s starting money (${fmt(month(curKey()).open)}), which you set on Month.</p>`:''}</section>
   ${items.length?`<div class="cstrip" role="group" aria-label="Accounts and cards">
     <button class="cs-all" data-act="wfilter" data-k="${WFILTER==='all'?'acct':WFILTER==='acct'?'card':'all'}" aria-label="${WFILTER==='all'?'All':WFILTER==='acct'?'Banks':'Cards'} (${items.length}), tap to filter">${WFILTER==='all'?'All':WFILTER==='acct'?'Banks':'Cards'} (${items.length})</button>
     ${items.map(i=>`<button class="cs-thumb ${gradOf(i.id)}" data-act="wpick" data-id="${i.key}" aria-pressed="${i.key===WSEL}" aria-label="${esc(i.kind==='acct'?acctLabel(i.a):i.c.name)}"><span>${esc(((i.kind==='acct'?i.a.bank:i.c.bank||i.c.name)||'').slice(0,1))}</span></button>`).join('')}
@@ -203,8 +204,8 @@ function saveRecentQ(q){q=q.trim();if(q.length<2)return;const a=recentQ().filter
    title = the fact (subject first, under ~6 words) · detail = amount · when · action = one verb.
    Screens never decide what to show on their own; they ask needsItems() for a ranked list. */
 const MSG={
-  'bill.overdue':{rank:1,tone:'bad',make:b=>({title:`${b.name} was due ${relDay(b.due)}`,detail:`${fmt(b.budget)} · not marked paid`,act:canWrite()?{a:'paybill',id:b.id,l:'Mark paid'}:null})},
-  'month.short': {rank:1,tone:'bad',make:m=>({title:`${fmt(-m.projected)} short this month`,detail:'Once planned payments go out',act:{a:'go',k:'budget',l:'Review'}})},
+  'bill.overdue':{rank:1,tone:'bad',make:b=>({title:`${b.name} was due ${lateDay(b.due)}`,detail:`${fmt(b.budget)} · not marked paid`,act:canWrite()?{a:'paybill',id:b.id,l:'Mark paid'}:null})},
+  'month.short': {rank:1,tone:'bad',make:m=>({title:`${fmt(-spendable(m,m.key))} short this month`,detail:'After bills, EMIs and savings',act:{a:'go',k:'budget',l:'Review'}})},
   'month.over':  {rank:1,tone:'bad',make:m=>({title:`Spent ${fmt(-m.left)} more than you had`,detail:'This month so far',act:{a:'go',k:'transactions',l:'See entries'}})},
   'card.part':   {rank:1,tone:'bad',make:([id,cd,st])=>({title:`${cd.name} bill part-paid`,detail:`Interest on ${fmt(st.amt-(st.paid||0))}`,act:canWrite()?{a:'wpay',id,l:'Pay'}:null})},
   'repeat.due':  {rank:2,tone:'cat',make:r=>({title:r.note||r.c.name,detail:`${r.c.section==='income'?'+':''}${fmt(r.amt)} · ${r.c.section==='income'?'usually arrives':'usually goes out'} ${relDay(r.date)}`,act:canWrite()?{a:'recok',id:r.id,l:'Confirm'}:null,alt:canWrite()?{a:'recskip',id:r.id,l:'Skip'}:null,cat:r.c})},
@@ -221,7 +222,7 @@ function needsItems(k){
   const m=month(k),isCur=k===curKey(),out=[];
   const add=(type,data,key)=>{const d=MSG[type];if(d.dismiss&&dismissed(key,k))return;out.push({type,key,rank:d.rank,tone:d.tone,dismiss:!!d.dismiss,...d.make(data)})};
   billsFor(k).filter(b=>b.st==='overdue').forEach(b=>add('bill.overdue',b,'bill.overdue:'+b.id));
-  if(isCur&&m.projected<0)add('month.short',m,'month.short');
+  if(isCur&&spendable(m,k)<0)add('month.short',m,'month.short');
   else if(m.left<0&&!(isCur&&m.incomeToCome>0))add('month.over',m,'month.over');
   Object.entries(D.cards).forEach(([id,cd])=>{const st=cd.stmts&&cd.stmts[k];if(cardStatus(st)==='part')add('card.part',[id,cd,st],'card.part:'+id);
     if(st&&cd.limit&&st.amt/cd.limit>.3)add('card.limit',[id,cd,Math.round(st.amt/cd.limit*100)],'card.limit:'+id)});
@@ -296,7 +297,7 @@ function familyCloudView(){
   <section class="wsum"><div class="eyebrow">${esc(S()?S().name:'Family budget')}</div><div class="bigc">${MEMBERS.length||1} <span class="muted" style="font-size:20px;font-weight:600">of 8 members</span></div><div class="small muted">You're the ${ROLE}</div></section>
   <div class="people">${ms.map(m=>`<button class="person" data-act="memmenu" data-id="${m.id}">${av(m)}<span class="pn">${esc((m.id===ME?'You':(m.name||m.email).split(' ')[0]))}</span><span class="pr">${ROLEN[m.role]}</span></button>`).join('')}
     ${canAdmin()&&MEMBERS.length<8?`<button class="person" data-act="invsheet"><span class="avatar xl add">+</span><span class="pn">Invite</span><span class="pr">by Gmail</span></button>`:''}</div>
-  ${INVITES.length?tgroup('Waiting to join',INVITES.map(i=>`<div class="trow static"><span class="ti">${ui('users',20)}</span><span class="tt"><b>${esc(i.email)}</b><small>${ROLEN[i.role]} · expires ${new Date(i.expires_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></span><button class="btn sm" data-act="copyinv" data-email="${esc(i.email)}" data-role="${i.role}">Message</button><button class="x sm" data-act="revokeinv" data-id="${i.id}" aria-label="Revoke invite">${ui('close',20)}</button></div>`)):''}
+  ${INVITES.length?tgroup('Invited',INVITES.map(i=>`<div class="trow static"><span class="ti">${ui('users',20)}</span><span class="tt"><b>${esc(i.email)}</b><small>${ROLEN[i.role]} · ${i.expired?'<span class="over">Invite ran out. They didn’t join in time</span>':'expires '+new Date(i.expires_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small></span>${i.expired?`<button class="btn sm primary" data-act="reinvite" data-email="${esc(i.email)}" data-role="${i.role}">Send again</button>`:`<button class="btn sm" data-act="copyinv" data-email="${esc(i.email)}" data-role="${i.role}">Message</button>`}<button class="x sm" data-act="revokeinv" data-id="${i.id}" aria-label="Revoke invite">${ui('close',20)}</button></div>`)):''}
   ${tgroup('',[trow('rolessheet','','shield','What each role can do','Owner, Admin, Member, Viewer'),trow('prefsec','reminders','bell','Reminders','For everyone on their own phone')])}
   ${IS_OWNER?'<p class="small muted center" style="margin:0">To leave, first make an Admin the Owner: tap them above.</p>':'<button class="btn danger block" data-act="leave">Leave family</button>'}
   </div>`;
@@ -335,6 +336,6 @@ function moreView(){
     trow('go','habits','chart','Your habits','Logging speed, days logged, bills on time'),
     trow('go','help','doc','Help & FAQ','Answers to common questions')])}
   ${moreToolsGroup()}
-  <p class="small center muted" style="margin:6px 0 0"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+  <p class="small center muted legal" style="margin:6px 0 0"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
   </div>`;
 }

@@ -14,7 +14,7 @@ const pace=await p.evaluate(()=>{const P=planParts(month(curKey()));const el=doc
 log('pace:',JSON.stringify(pace));assert(pace.shown&&pace.fill===pace.pct+'%'&&pace.label.includes(pace.pct+' percent'),'pace ribbon matches the plan');
 // count-up: after a new entry the number animates and settles on the exact value
 await p.click('#fab');for(const ch of '1000')await p.click(`[data-act=key][data-k="${ch}"]`);await p.click('.chip[data-act=qcat] >> nth=0');await p.click('[data-act=qsave]');
-await p.waitForTimeout(80);const mid=await p.textContent('.hero3 .big');await p.waitForTimeout(900);const end=await p.textContent('.hero3 .big');const want=await p.evaluate(()=>fmt(month(curKey()).left));
+await p.waitForTimeout(80);const mid=await p.textContent('.hero3 .big');await p.waitForTimeout(900);const end=await p.textContent('.hero3 .big');const want=await p.evaluate(()=>fmt(spendable(month(curKey()),curKey())));
 log('count-up: mid',mid,'→ end',end,'(want',want+')');assert(end===want,'number settles on the exact value');
 // petals: mark every bill paid; they fall once, with a toast
 if(await p.$('.sheet'))await p.click('[data-act=close]').catch(()=>{});

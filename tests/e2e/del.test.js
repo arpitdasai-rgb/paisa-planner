@@ -46,8 +46,8 @@ const gid=await ev(()=>Object.keys(D.cats).find(x=>D.cats[x].name==='Groceries')
 await p.evaluate(id=>openCat(id),gid);await p.waitForTimeout(300);log('  gid',gid,await p.$$eval('#sheetRoot [data-act]',e=>e.map(x=>x.dataset.act).join(',')));await p.screenshot({path:S+'dbg4.png'});await p.click('[data-act=catdel]');await p.waitForTimeout(200);log('6 category sheet:',(await sheet()).slice(0,140));
 await p.selectOption('#cd-to',{label:'Shopping'});await p.click('[data-act=catdelgo]');await p.waitForTimeout(400);
 log('  Groceries gone:',await p.evaluate(id=>!D.cats[id],gid),'| moved',gN,'→ Shopping now has',await ev(()=>{const s=Object.keys(D.cats).find(x=>D.cats[x].name==='Shopping');return Object.values(D.tx).filter(t=>t.cat===s).length}),'| toast:',await p.textContent('.toast'));
-// 7. clear this month from Budget opens on the period step
-await p.$eval('[data-act=clearmonth]',e=>e.click());await p.waitForTimeout(200);log('7 clear month opens with:',await p.$eval('[data-act=delper][aria-pressed=true]',e=>e.textContent),'|',await p.textContent('#del-count'));await p.click('[data-act=close]');
+// 7. a month-only delete opens on the period step (the link left the Month page on 10 Dec; Settings → Delete data has it)
+await ev(()=>openDelete({what:{entries:true,budgets:true,bills:true},period:'month',month:VM,step:1}));await p.waitForTimeout(200);log('7 clear month opens with:',await p.$eval('[data-act=delper][aria-pressed=true]',e=>e.textContent),'|',await p.textContent('#del-count'));await p.click('[data-act=close]');
 // 8. account: delete with entries opens filtered
 await p.goto(U+'#plan');await p.waitForTimeout(300);await ev(()=>openAccount(acctList()[1].id));await p.waitForTimeout(200);await p.click('[data-act=acctdel]');await p.waitForTimeout(200);log('8 account delete:',await p.textContent('#del-count'));await p.click('[data-act=close]');
 // 9. start fresh

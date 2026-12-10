@@ -59,9 +59,9 @@ select pg_temp.check((select data #>> '{b,rent}' from public.docs where col='mon
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b', 'member@gmail.com');
 insert into public.docs (family_id, col, id, data) values (public.my_family(), 'trash', 't1', '{"label":"x"}');
 select pg_temp.check(exists (select 1 from public.docs where col='trash' and id='t1'), 'member can save to Recently deleted');
--- v5: anyone can add usage counts and feedback, nobody can read them back; the version check answers 5
+-- v5: anyone can add usage counts and feedback, nobody can read them back; the version check answers 7 (after v7)
 reset role;
-select pg_temp.check(public.paisa_schema_version()=5,'schema version is 5');
+select pg_temp.check(public.paisa_schema_version()=7,'schema version is 7');
 set role anon;
 insert into public.events (install,name,props) values ('abcdefgh12','entry_added','{"method":"text","secs":3}');
 insert into public.feedback (install,screen,text) values ('abcdefgh12','home','could not find salary day');
@@ -78,4 +78,8 @@ do $$ begin perform public.create_family('x'); raise exception 'FAILED: anon cal
 exception when insufficient_privilege then raise notice 'ok  signed-out callers cannot call family functions';
 end $$;
 reset role;
+-- v7: same rules after the speed-up; the four new indexes exist
+reset role;
+select pg_temp.check((select count(*) from pg_indexes where indexname in ('docs_created_by_idx','docs_updated_by_idx','families_owner_id_idx','invites_invited_by_idx'))=4,'v7 indexes exist');
+select pg_temp.check((select count(*) from pg_policies where policyname in ('profiles_read','profiles_update_self','push_read_own','docs_insert','docs_update') and coalesce(qual,'')||coalesce(with_check,'') like '%SELECT auth.uid()%')=5,'v7 rules read the user once');
 \echo ALL SQL CHECKS PASSED

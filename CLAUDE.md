@@ -22,6 +22,6 @@ Mobile-first monthly budget PWA for Indian families: one "left to spend" number,
 - Money logic changes go in `money-core.js` and need a unit test.
 - Schema changes go in a new `supabase/vN.sql`; never edit an applied migration. Keep row-level security on every table.
 - `config.js` holds only public keys (anon key, VAPID public key). **Never** put the service_role key or any secret in the repo.
-- Follow the design tokens in the last `:root` block of `css/app.css`; mobile stability rules in docs §3.5.
+- Follow the design tokens in the one token set at the top of `css/app.css` (light `:root`, then the dark overrides); mobile stability rules in docs §3.5.
 - Plain, friendly copy for Indian families; ₹ and Indian number format (lakh, crore).
 - After meaningful changes, update `CHANGELOG.md` and the relevant section of `docs/PAISA-PLANNER.md`.

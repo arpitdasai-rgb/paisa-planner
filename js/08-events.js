@@ -39,6 +39,7 @@ document.addEventListener('click',async e=>{
     case 'breakdown':openBreakdown();break;
     case 'onb-sd':ONB.startDay=Number(el.dataset.k);render();break;
     case 'onb-inc':ONB.income=el.dataset.k;render();break;
+    case 'onb-sal':{const mc=$('#onb-metrics');if(mc)ONB.metrics=mc.checked;ONB.salIn=el.dataset.k==='yes';render();break}
     case 'onb-hh':ONB.household=el.dataset.k;render();break;
     case 'onb-tile':{const tl=TILES.find(x=>x.k===el.dataset.k);if(ONB.sel[tl.k])delete ONB.sel[tl.k];else ONB.sel[tl.k]={amt:String(round500(onbIncome()/100*tl.pct))};render();break}
     case 'onb-go':if(ONB.step===2&&!(onbIncome()>0)){toast('Enter roughly what comes in.');break}ONB.step++;render();window.scrollTo(0,0);break;
@@ -120,7 +121,7 @@ document.addEventListener('click',async e=>{
     case 'smexp':smRead();SM.exp[el.dataset.k]=!SM.exp[el.dataset.k];renderStartMonth();{const f=document.querySelector(`[data-act=smexp][data-k="${el.dataset.k}"]`);if(f)f.focus()}break;
     case 'smsteps':smRead();SM.mode='steps';SM.step=1;track('replan_steps',{});renderStartMonth();break;
     case 'smquick':smRead();SM.mode='quick';renderStartMonth();break;
-    case 'smsave':{smRead();if(!(await smSaveOpen()))break;await smApply();const k=SM.k;lsSet('paisa-start-'+SAFE()+'-'+k,'1');track('month_started',{how:'quick'});closeSheet();SM=null;render();toast(`Plan saved. ${fmt(planParts(month(k)).free)} free to spend in ${mLong(k)}.`);break}
+    case 'smsave':{smRead();if(!(await smSaveOpen()))break;await smApply();const k=SM.k;lsSet('paisa-start-'+SAFE()+'-'+k,'1');track('month_started',{how:'quick'});closeSheet();SM=null;render();toast(`Plan saved. ${fmt(spendable(month(k),k))} left to spend in ${mLong(k)}.`);break}
     case 'smopen':smRead();SM.open=el.dataset.k;renderStartMonth();if(SM.open==='type')setTimeout(()=>{const i=$('#sm-open');if(i)i.focus()},50);break;
     case 'smincome':{const c=D.cats[id];if(!c)break;const k=SM.k;const mc=month(k).cats.find(x=>x.id===id);const amt=Math.max(0,(mc?mc.budget-mc.actual:0));if(!amt){toast('Set the expected amount on the Month page first.');break}
       const r=recForCat(id);const now=Date.now();await store.set('tx',uid(),{byName:MYNAME||'',cat:id,amt,date:todayISO()<mStart(k)?mStart(k):todayISO(),mode:r&&r.mode||'Net banking',note:r&&r.note||'',card:'',acct:r&&r.acct||defaultAcct(),src:r?'recurring':'manual',...(r?{rec:r.id}:{}),by:ME||'local',at:now,ub:ME||'local',uat:now}).catch(()=>{});
@@ -142,7 +143,6 @@ document.addEventListener('click',async e=>{
     case 'helptopic':HELPT=el.dataset.k;render();break;
     case 'helpq':HELPQ=el.dataset.k;HELPT='';render();break;
     case 'helpopen':HELPQ=el.dataset.k||'';HELPT='';location.hash='help';break;
-    case 'clearmonth':openDelete({what:{entries:true,budgets:true,bills:true},period:'month',month:VM,step:1});break;
     case 'acctdel':closeSheet();openDelete({what:{entries:true,accounts:true},pick:{accounts:[id]},period:'all',f:{acct:id},step:2});break;
     case 'carddel':closeSheet();openDelete({what:{entries:true,cards:true},pick:{cards:[id]},period:'all',f:{acct:'card:'+id},step:2});break;
     case 'delwhat':{const k=el.dataset.k;DEL.what[k]=!DEL.what[k];if(k==='entries'||k==='cards'||k==='assets')DEL.pick={...DEL.pick};renderDelete();break}
@@ -227,12 +227,15 @@ document.addEventListener('click',async e=>{
     case 'dorestore':doRestore();break;
     case 'reload':location.reload();break;
     case 'google':{if(el.getAttribute('aria-busy')==='true')break;el.setAttribute('aria-busy','true');const s=el.querySelector('span');if(s)s.textContent='Opening Google…';googleSignIn();break}
+    case 'pinforgot':pinForgot();break;
+    case 'pinforgotstop':pinForgotStop();break;
     case 'signout':signOut();break;
     case 'createfam':createFamily(el);break;
     case 'acceptinv':acceptInvite(id,el);break;
     case 'declineinv':{await SB.rpc('decline_invite',{p_invite:id});cloudNoFamily();break}
     case 'invrole':INVROLE=el.dataset.k;el.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el));{const h=$('#inv-help');if(h)h.textContent=ROLEHELP[INVROLE]}break;
     case 'invite':sendInvite(el);break;
+    case 'reinvite':sendInvite(el,{email:el.dataset.email,role:el.dataset.role});break;
     case 'revokeinv':{const {error}=await SB.rpc('revoke_invite',{p_invite:id});if(error)toast(errMsg(error));else{toast('Invite revoked.');loadMembers()}break}
     case 'copyinv':copyInvite(el.dataset.email,el.dataset.role);break;
     case 'sharemsg':shareText(INVMSG);break;

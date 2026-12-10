@@ -243,18 +243,18 @@ function moveCat(id,dir){
 
 /* ---- misc sheets ---- */
 function openBreakdown(){
-  const m=month(VM);
-  openSheet(`${sheetHead('How '+mLong(VM)+' adds up')}
-    <div style="margin:0 0 14px">${moneyBar(m,VM===curKey())}</div>
-    <div class="kv"><span>Money at the start</span><b class="num">${fmt(m.open)}</b></div>
-    <div class="kv"><span>+ Income received</span><b class="num">${fmt(m.income)}</b></div>
-    <div class="kv"><span><b>Available</b></span><b class="num">${fmt(m.available)}</b></div>
-    ${OUT.map(k=>`<div class="kv"><span>− ${SECN[k]}</span><span class="num">${fmt(m.sec[k].a)}</span></div>`).join('')}
-    <div class="kv"><span><b>Left to spend</b></span><b class="num ${m.left<0?'over':''}">${fmt(m.left)}</b></div>
+  const m=month(VM),P=planParts(m),past=VM<curKey(),L=spendable(m,VM);
+  const row=(l,v,cls='')=>`<div class="kv ${cls}"><span>${l}</span><span class="num">${fmt(v)}</span></div>`;
+  const total=(l,v)=>`<div class="kv kv-total"><span><b>${l}</b></span><b class="num ${v<0?'over':''}">${fmt(v)}</b></div>`;
+  const body=past?`${row('Money at the start',m.open)}${row('+ Income',m.income)}
+    ${OUT.map(k=>row('− '+SECN[k],m.sec[k].a)).join('')}${total('What was left at the end',L)}`
+  :`${row('Money at the start',m.open)}${row('+ Income received',m.income)}${m.incomeToCome?row('+ Income still to come in',m.incomeToCome):''}
+    ${row('− Bills and EMIs (planned)',P.commit)}${row('− Savings (planned)',P.save)}${row('− Everyday spending so far',P.everyday)}
+    ${total('Left to spend',L)}
     <div style="height:10px"></div>
-    <div class="kv small"><span>Planned payments not made yet</span><span class="num">${fmt(m.toPay)}</span></div>
-    <div class="kv small"><span>Income still expected</span><span class="num">${fmt(m.incomeToCome)}</span></div>
-    <div class="kv small"><span>Projected month-end balance</span><b class="num ${m.projected<0?'over':''}">${fmt(m.projected)}</b></div>`);
+    ${row('In hand right now',m.left,'small')}${row('Bills and savings still to pay',Math.max(0,P.commit-P.commitPaid)+Math.max(0,P.save-P.saveDone),'small')}`;
+  openSheet(`${sheetHead('How '+mLong(VM)+' adds up')}${body}
+    <p class="small muted" style="margin:12px 0 0">${past?'This month is closed.':'Left to spend is the same number on Today, Month and Replan.'}</p>`);
 }
 function openOpening(){
   const m=month(VM);const ov=D.months[VM]&&D.months[VM].open!=null;
@@ -309,13 +309,21 @@ function drawLock(){
   $('#lockRoot').innerHTML=`<div class="lock" role="dialog" aria-modal="true" aria-label="App lock"><div class="mark">${GULLAK}</div><h2>${titles[PIN.mode]}</h2>
   <div class="dots" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<PIN.buf.length?'on':''}"></i>`).join('')}</div><div class="small" id="pinmsg" style="min-height:18px;color:var(--bad)">${PIN.msg||''}</div>
   <div class="keypad">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map(x=>x?`<button data-act="pin" data-k="${x}" aria-label="${x==='⌫'?'Delete':x}">${x==='⌫'?ui('erase',24):x}</button>`:'<span></span>').join('')}</div>
-  ${PIN.mode!=='unlock'?'<button class="link" data-act="pincancel">Cancel</button>':''}</div>`;
+  ${PIN.mode!=='unlock'?'<button class="link" data-act="pincancel">Cancel</button>':PIN.forgot?`<p class="small" style="max-width:280px;text-align:center;margin:8px auto 0">The PIN comes off in <b class="num" id="pinwait">${PIN.forgot}</b> seconds. Your entries stay as they are.</p><button class="link" data-act="pinforgotstop">Cancel</button>`:'<button class="link" data-act="pinforgot">Forgot PIN?</button>'}</div>`;
 }
+// Forgot PIN: no data is lost. A one-minute wait keeps someone else on the phone from just tapping past it.
+function pinForgot(){
+  if(!confirm('Remove the PIN? Paisa waits 1 minute, then opens without it. Nothing you logged is deleted. You can set a new PIN in Settings.'))return;
+  PIN.forgot=60;drawLock();clearInterval(PIN.t);
+  PIN.t=setInterval(()=>{if(!PIN.forgot){clearInterval(PIN.t);return}PIN.forgot--;const w=$('#pinwait');if(w)w.textContent=PIN.forgot;
+    if(PIN.forgot<=0){clearInterval(PIN.t);lsSet('paisa-pin',null);$('#lockRoot').innerHTML='';toast('PIN removed. Set a new one in Settings → App lock.');render()}},1000);
+}
+function pinForgotStop(){clearInterval(PIN.t);PIN.forgot=0;drawLock()}
 async function pinKey(k){
   if(k==='⌫')PIN.buf=PIN.buf.slice(0,-1);else if(PIN.buf.length<4)PIN.buf+=k;
   PIN.msg='';
   if(PIN.buf.length===4){
-    if(PIN.mode==='unlock'){if(await sha(PIN.buf)===lsGet('paisa-pin')){$('#lockRoot').innerHTML='';return}PIN.msg='Wrong PIN. Try again.';PIN.buf=''}
+    if(PIN.mode==='unlock'){if(await sha(PIN.buf)===lsGet('paisa-pin')){clearInterval(PIN.t);PIN.forgot=0;$('#lockRoot').innerHTML='';return}PIN.msg='Wrong PIN. Try again.';PIN.buf=''}
     else if(PIN.mode==='set'){PIN.first=PIN.buf;PIN.buf='';PIN.mode='confirm'}
     else{if(PIN.buf===PIN.first){lsSet('paisa-pin',await sha(PIN.buf));$('#lockRoot').innerHTML='';toast('PIN set. The app now locks on this device.');render();return}PIN.msg="PINs didn't match. Start again.";PIN.mode='set';PIN.buf=''}
   }

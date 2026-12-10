@@ -2,7 +2,7 @@
    member welcome, install and reminders, feedback, opt-in usage counts, finish updates, more tools.
    Classic script loaded in order with defer; it shares globals with the other js/ files. */
 "use strict";
-const NEWS_V='2026-11-19b';
+const NEWS_V='2026-12-10';
 const SAFE=()=>(FID||'local');
 
 /* ---------- opt-in usage counts: names and a few counts only, never amounts, notes or names ---------- */
@@ -46,11 +46,10 @@ function openWhatsNew(){
   lsSet('paisa-news',NEWS_V);
   const item=(ic,t,s)=>`<div class="wn"><span class="ti">${ui(ic,20)}</span><div><b>${t}</b><p>${s}</p></div></div>`;
   openSheet(`${sheetHead('What’s new in Paisa')}
-    ${item('chart','Tabs now follow your routine','<b>Today</b> for the number and what’s due, <b>Month</b> for the plan and bills, <b>Money</b> for accounts and cards.')}
-    ${item('budget','Replan in one screen','Last month’s plan carries over. You see what’s free to spend, and tap only the lines that changed.')}
-    ${item('gear','A calmer Settings','Family and reminders up top. Everything else is folded away until you need it.')}
-    ${item('list','Faster entries','Type “350 swiggy” or paste a bank SMS. Match a bank statement to add what you missed.')}
-    ${item('bank','A weekly bank check','Paisa asks once a week if one account matches your bank, so the number stays true.')}
+    ${item('chart','One “Left to spend” number','Today, Month and Replan now show the same number: your money for the month after bills, EMIs and savings, minus what you’ve spent. Tap it on Today to see how it adds up.')}
+    ${item('lock','Forgot your PIN?','Tap “Forgot PIN?” on the lock screen. After a 1-minute wait the PIN comes off, and nothing you logged is lost.')}
+    ${item('users','Invites that ran out','Settings → Family now shows invites that expired, with Send again.')}
+    ${item('budget','Replan in one screen','Last month’s plan carries over. You see what’s left to spend, and tap only the lines that changed.')}
     ${CFG.supabaseUrl?`<label class="check wn-opt"><input type="checkbox" id="wn-metrics" ${metricsOn()?'checked':''}><span class="small">Share anonymous usage counts to help improve Paisa. No amounts, notes or names. Change it any time in Settings.</span></label>`:''}
     ${canAdmin()?'<button class="btn primary block" data-act="wnreplan">Replan this month now</button>':''}
     <button class="btn block" style="margin-top:8px" data-act="wnclose">Got it</button>`);
@@ -69,7 +68,7 @@ function openStartMonth(k=curKey()){
   if(!canAdmin()){toast('Only the Owner or an Admin can change the plan.');return}
   SM={k,mode:'quick',exp:{},step:1,open:(D.months[k]&&D.months[k].open!=null)?'type':'carry',openAmt:(D.months[k]&&D.months[k].open!=null)?rupees(D.months[k].open):'',draft:{}};smOpen();renderStartMonth();
 }
-function smSteps(){return['Salary','Starting money','Bills and EMIs','Savings','Free to spend']}
+function smSteps(){return['Salary','Starting money','Bills and EMIs','Savings','Left to spend']}
 // What the plan would be with the amounts typed so far (nothing is saved until Save plan).
 function smPreview(){
   const k=SM.k,m=month(k),P=planParts(m);let d=0;
@@ -79,8 +78,8 @@ function smPreview(){
   return{free,freeLeft:P.freeLeft+d,daysLeft,open};
 }
 function smHeroHTML(){const v=smPreview();
-  return`<p class="label" style="margin:2px 0 0">Free to spend in ${mLong(SM.k)}</p><div class="qp-num num ${v.free<0?'neg':''}">${fmt(v.free)}</div>
-    <p class="small muted" style="margin:2px 0 0">${v.free>0?`About <b class="num">${fmt(Math.floor(v.freeLeft/Math.max(1,v.daysLeft)/100)*100)} a day</b> for the ${v.daysLeft} days left.`:'Bills, EMIs and savings are more than the money you have. Lower one below.'}</p>`}
+  return`<p class="label" style="margin:2px 0 0">Left to spend in ${mLong(SM.k)}</p><div class="qp-num num ${v.freeLeft<0?'neg':''}">${fmtBig(v.freeLeft)}</div>
+    <p class="small muted" style="margin:2px 0 0">${v.freeLeft>0?`About <b class="num">${fmt(Math.floor(v.freeLeft/Math.max(1,v.daysLeft)/100)*100)} a day</b> for the ${v.daysLeft} days left.`:'Bills, EMIs and savings are more than the money you have. Lower one below.'}</p>`}
 function smRefreshHero(){smRead();const h=$('#qp-hero');if(h)h.innerHTML=smHeroHTML()}
 function renderQuickPlan(){
   const k=SM.k,m=month(k),prev=addM(k,-1),v=smPreview();
@@ -135,8 +134,8 @@ function renderStartMonth(){
   if(n===4){const L=cats('savings');
     body=`<p class="dq">What will you put away?</p><p class="small muted" style="margin:-6px 0 10px">SIPs, RDs and other savings. Set to 0 to skip this month.</p>${L.length?L.map(amtRow).join(''):'<p class="small muted">No savings categories yet.</p>'}`}
   if(n===5){const P=planParts(m),daysLeft=daysBetween(todayISO(),mEnd(k))+1;
-    body=`<p class="label" style="margin:4px 0 0">Free to spend in ${mLong(k)}</p><div class="reveal-num num ${P.free<0?'neg':''}">${fmt(P.free)}</div>
-      <p class="onb-help" style="margin:4px 0 14px">${P.free>0?`About <b class="num">${fmt(Math.floor(P.freeLeft/Math.max(1,daysLeft)/100)*100)} a day</b> for the ${daysLeft} days left, after bills, EMIs and savings.`:'Bills, EMIs and savings add up to more than the money you have. Lower one of them, or plan for income still to come.'}</p>
+    body=`<p class="label" style="margin:4px 0 0">Left to spend in ${mLong(k)}</p><div class="reveal-num num ${P.freeLeft<0?'neg':''}">${fmtBig(P.freeLeft)}</div>
+      <p class="onb-help" style="margin:4px 0 14px">${P.freeLeft>0?`About <b class="num">${fmt(Math.floor(P.freeLeft/Math.max(1,daysLeft)/100)*100)} a day</b> for the ${daysLeft} days left, after bills, EMIs and savings.`:'Bills, EMIs and savings add up to more than the money you have. Lower one of them, or plan for income still to come.'}</p>
       <div class="kv"><span>Money in</span><b class="num">${fmt(P.inAvail)}</b></div><div class="kv"><span>Bills and EMIs</span><b class="num">−${fmt(P.commit).replace('−','')}</b></div><div class="kv"><span>Savings</span><b class="num">−${fmt(P.save).replace('−','')}</b></div>`}
   const nav=n<5?`<div class="btns snav">${n>1?'<button class="btn" data-act="smback">Back</button>':'<button class="btn" data-act="smquick">One screen</button>'}<button class="btn primary grow" data-act="smnext">${n===4?'See my plan':'Next'}</button></div>`
     :`<div class="btns snav"><button class="btn" data-act="smback">Back</button><button class="btn primary grow" data-act="smdone">Done</button></div>`;

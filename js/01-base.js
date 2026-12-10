@@ -18,6 +18,12 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const INR=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
 function fmt(p,o={}){const v=Math.round((p||0)/100);const s=INR.format(Math.abs(v));if(v<0)return '−₹'+s;return (o.plus&&v>0?'+':'')+'₹'+s}
+// The one "left to spend" number used on every screen: the month's money (starting money + income, counting
+// income still to come in) minus planned bills, EMIs and savings, minus everyday spending so far.
+// A closed month shows where it actually ended.
+function spendable(m,k){return k&&k<curKey()?m.close:planParts(m).freeLeft}
+// Big display numbers: the minus sits tight against the ₹ (Fraunces draws a wide minus)
+const fmtBig=p=>{const s=fmt(p);return s[0]==='−'?'<span class="mn">−</span>'+s.slice(1):s};
 function fmtShort(p){const v=Math.abs((p||0)/100);let s;if(v>=1e7)s=(v/1e7).toFixed(v>=1e8?0:1)+'Cr';else if(v>=1e5)s=(v/1e5).toFixed(v>=1e6?0:1)+'L';else if(v>=1e3)s=(v/1e3).toFixed(v>=1e4?0:1)+'k';else s=String(Math.round(v));return (p<0?'−':'')+'₹'+s.replace('.0','')}
 function parseAmt(s){if(s==null)return NaN;s=String(s).replace(/[₹,\s]/g,'');if(s==='')return NaN;const n=Number(s);return isFinite(n)?Math.round(n*100):NaN}
 const rupees=p=>p==null?'':String(Math.round(p)/100);
@@ -226,7 +232,7 @@ function render(){
   if(MODE==='cloud'&&!DOCS_READY){$('#tabs').hidden=true;$('#fab').hidden=true;app.innerHTML='<div class="stack" aria-busy="true" aria-label="Loading your family budget" style="padding-top:72px"><div class="skel" style="height:14px;width:30%"></div><div class="skel" style="height:44px;width:60%"></div><div class="skel" style="height:40px"></div><div class="skel" style="height:12px"></div><div class="skel" style="height:140px;margin-top:16px"></div><div class="skel" style="height:56px"></div><div class="skel" style="height:56px"></div></div>';return}
   if(!S()){
     $('#tabs').hidden=true;$('#fab').hidden=true;
-    app.innerHTML=canAdmin()?onboardingHTML():`<div class="empty-state" style="padding-top:22vh"><div class="mark" style="margin:0 auto 14px">${GULLAK}</div><h2>Budget not set up yet</h2><p>The family Owner needs to finish setup first. This page updates by itself once they do.</p></div>`;
+    app.innerHTML=canAdmin()?onboardingHTML():`<main class="signin"><div class="mark drop" style="width:88px;height:88px;border-radius:24px">${GULLAK}</div><p class="si-name">Paisa Planner</p><h1 class="si-h">Almost there</h1><p class="si-p" role="status">The family Owner needs to finish setting up the budget. This page updates by itself once they do.</p></main>`;
     return;
   }
   if(!VM)VM=curKey();

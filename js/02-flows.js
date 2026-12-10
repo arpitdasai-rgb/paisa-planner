@@ -68,13 +68,18 @@ function onboardingHTML(){
     <p class="label" style="margin:0">Your month</p>
     <div class="reveal-num num ${left<0?'neg':''}">${fmt(left)}</div>
     <h1 class="onb-q" style="margin-top:4px">${left>0?`is yours to spend each month.`:`more goes out than comes in.`}</h1>
-    <p class="onb-help">${left>0?`That's about <b class="num">${fmt(Math.floor(left/30/100)*100)} a day</b> after rent, EMIs and savings. Log your first spend to see it move.`:`You can adjust any amount on the Budget tab.`}</p>
-    <div class="field" style="margin-top:22px"><label for="onb-open">What's in your main account today? <span class="muted">(optional)</span></label>
+    <p class="onb-help">${left>0?`That's about <b class="num">${fmt(Math.floor(left/30/100)*100)} a day</b> after rent, EMIs and savings. Log your first spend to see it move.`:`You can change any amount on the Month tab.`}</p>
+    ${onbIncome()>0?`<div class="field" style="margin-top:22px"><span class="flabel" id="onb-sal-q">Has this month's salary come in?</span>
+      <div class="seg" role="group" aria-labelledby="onb-sal-q" style="margin-top:6px"><button data-act="onb-sal" data-k="yes" aria-pressed="${ONB.salIn===true}">Yes, it's in</button><button data-act="onb-sal" data-k="no" aria-pressed="${ONB.salIn===false}">Not yet</button></div>
+      <p class="small muted" style="margin:6px 0 0">${ONB.salIn===true?`Paisa adds ${fmt(onbIncome())} as received this month.`:ONB.salIn===false?`Paisa counts it as coming. Tap “It came in” on Today when it lands.`:`So this month's number starts right.`}</p></div>`:''}
+    <div class="field" style="margin-top:18px"><label for="onb-open">${ONB.salIn===true?`Anything left over from before the salary? <span class="muted">(optional)</span>`:`What's in your main account today? <span class="muted">(optional)</span>`}</label>
       <div class="onb-amt sm"><span>₹</span><input id="onb-open" class="num" inputmode="numeric" data-onb="opening" value="${esc(ONB.opening)}" placeholder="0" autocomplete="off"></div>
-      <p class="small muted" style="margin:6px 0 0">Leave it empty to start at zero. You can change it later.</p></div>
+      <p class="small muted" style="margin:6px 0 0">${ONB.salIn===true?'Not counting the salary. Leave it empty if nothing was left.':'Leave it empty to start at zero. You can change it later.'}</p></div>
+    ${CFG.supabaseUrl&&!metricsOn()?`<label class="check" style="border:0;margin-top:14px"><input type="checkbox" id="onb-metrics" ${ONB.metrics?'checked':''}><span class="small">Help improve Paisa: share anonymous counts, like “setup finished”. Never amounts, names or entries. Change it any time in Settings.</span></label>`:''}
     <div class="onb-cta"><button class="btn primary block" data-act="onb-create">Start my budget</button></div></div>`;
 }
 async function finishOnboarding(){
+  const mc=$('#onb-metrics');if(mc&&mc.checked)lsSet('paisa-metrics','1');
   const o=ONB;const sd0=o.startDay||1;const startMonth=keyOfWith(todayISO(),sd0);
   const inc=onbIncome(),fixed=onbFixed();
   const writes=[];let order=0;const cat=(name,sec,amt,due)=>{const id=uid()+(order);writes.push(store.set('cats',id,{name,section:sec,order:order++,archived:false,dueDay:due||null,hist:[{from:'2000-01',amt}]}))};
@@ -84,12 +89,15 @@ async function finishOnboarding(){
   EVERYDAY.forEach(n=>cat(n,'expenses',0,null));
   await Promise.all(writes).catch(()=>{});
   const salId=Object.keys(D.cats).find(id=>D.cats[id].name==='Salary'&&D.cats[id].section==='income');
-  if(salId&&inc>0)await store.set('recurring',uid(),{cat:salId,amt:inc,day:sd0,mode:'Net banking',acct:'',note:'',active:true}).catch(()=>{});
+  const recId=uid();
+  if(salId&&inc>0)await store.set('recurring',recId,{cat:salId,amt:inc,day:sd0,mode:'Net banking',acct:'',note:'',active:true}).catch(()=>{});
+  // "Has this month's salary come in?" Yes: log it on the month's first day, linked to the repeat so it isn't asked again
+  if(salId&&inc>0&&o.salIn===true){const now=Date.now();await store.set('tx',uid(),{byName:MYNAME||'',cat:salId,amt:inc,date:PaisaCore.mStartWith(startMonth,sd0),mode:'Net banking',note:'',card:'',acct:'',rec:recId,src:'recurring',by:ME||'local',at:now,ub:ME||'local',uat:now}).catch(()=>{})}
   const opening=parseAmt(o.opening);
   await store.set('settings','main',{name:(typeof FAMNAME!=='undefined'&&FAMNAME)||'Our family budget',startDay:sd0,startMonth,opening:isNaN(opening)?0:opening,household:o.household,createdAt:Date.now(),owner:ME||'local'}).catch(()=>{});
   log('created','budget',`${fmt(inc)} income, ${fmt(fixed)} fixed`);
   ONB=null;
-  lsSet('paisa-news',NEWS_V);track('setup_done',{start_day:sd0});
+  lsSet('paisa-news',NEWS_V);track('setup_done',{start_day:sd0,salary_in:o.salIn===true?'yes':o.salIn===false?'no':'skipped'});
   if(canWrite())setTimeout(()=>{if(!$('#sheetRoot').innerHTML)openQuick({title:'Log one thing you spent today'})},700);
 }
 function keyOfWith(ds,s0){const[y,m,d]=ds.split('-').map(Number);return d<Math.min(s0,dim(y,m))?addM(ym(y,m),-1):ym(y,m)}
@@ -160,12 +168,12 @@ function loanReveal(cid){
   if(!(P>0)){toast('Enter how much is still owed.');return}
   const c=D.cats[cid];const r=loanCalc(P,rate,E);
   store.set('loans',uid(),{name:c.name.replace(/\s*EMI$/i,''),lender:'',original:P,rate,emi:E,outstanding:P,cat:cid,asOf:todayISO()}).then(()=>log('added','loan',c.name)).catch(()=>{});
-  if(r.err){openSheet(`${sheetHead('Loan saved')}<p class="small" style="margin-top:0">${esc(r.err)}. Check the EMI and interest on the Plan tab.</p><button class="btn block" data-act="close">OK</button>`);return}
+  if(r.err){openSheet(`${sheetHead('Loan saved')}<p class="small" style="margin-top:0">${esc(r.err)}. Check the EMI and interest under Money → Loans.</p><button class="btn block" data-act="close">OK</button>`);return}
   const y=Math.floor(r.n/12),mo=r.n%12;
   openSheet(`${sheetHead(esc(c.name.replace(/\s*EMI$/i,'')))}<p class="label" style="margin:0">Debt-free in</p>
     <div class="reveal-num num" style="font-size:40px">${y?y+' yr ':''}${mo?mo+' mo':''}</div>
     <p class="small" style="margin:4px 0 14px">That's <b>${mLong(addM(curKey(),r.n))} ${addM(curKey(),r.n).slice(0,4)}</b>, with <b class="num">${fmt(r.interest)}</b> of interest still to pay.</p>
-    <p class="small muted" style="margin:0 0 14px">Each EMI you mark paid moves this closer. Try a prepayment on the Plan tab to see how much sooner you could finish.</p>
+    <p class="small muted" style="margin:0 0 14px">Each EMI you mark paid moves this closer. Try a prepayment under Money → Loans to see how much sooner you could finish.</p>
     <div class="btns"><button class="btn primary" data-act="close">Got it</button><button class="btn" data-act="goloans">Open loans</button></div>`);
 }
 function openDueDates(){
@@ -281,4 +289,6 @@ function relDay(ds){
   if(d<-1&&d>-7)return(-d)+' days ago';
   return'on '+dShort(ds);
 }
+// One wording for anything late: "on 1 Dec, 9 days ago"
+function lateDay(ds){const n=-daysBetween(todayISO(),ds);return n<=0?relDay(ds):n===1?'yesterday':`on ${dShort(ds)}, ${n} days ago`}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);

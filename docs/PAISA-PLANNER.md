@@ -229,7 +229,7 @@ Every in-app prompt is defined once in the `MSG` registry. `needsItems(k)` retur
 | 3 | Heads-up | Category at 80%, spending pace, plan above income | Yes, for the month |
 
 **Placement rules on Home:**
-1. **Hero:** left to spend, the per-day line, and one main action. That's the most urgent unpaid bill, or "Add expense" when nothing is due.
+1. **Hero:** left to spend, the per-day line, and one main action: "Salary came in" when expected income is due, else the most urgent unpaid bill, else "Add expense". Whatever is in the button is left out of the Needs you list below it, and the tip banner shows only when nothing needs you.
 2. **Needs you:** up to 3 items. It never repeats the hero's action. The badge on "This month" counts the same items.
 3. **Coming up:** the next 2 bills.
 4. **Setup nudge** (next step): only when nothing is rank 1.
@@ -482,8 +482,18 @@ toPay       = Σ max(0, budget − actual) over outflow categories
               (minus a Credit card bill already paid by transfer to a card)
 incomeToCome= max(0, income budget − income received)
 projected   = open + income + incomeToCome − spent − toPay
-per day     = projected ÷ days left in the month   (shown rounded down to ₹100)
 ```
+
+**The one "Left to spend" number** (`spendable(m,k)` in `01-base.js`, since 10 Dec) is what Today, Month, Replan, the breakdown sheet, the "a day" line and the "short this month" warning all show:
+
+```
+left to spend = open + income + incomeToCome − plan(bills + EMIs) − plan(savings) − everyday spent   (= planParts(m).freeLeft)
+                where plan(x) = Σ max(budget, actual)
+closed month  = close
+per day       = left to spend ÷ days left in the month   (shown rounded down to ₹100)
+```
+
+Everyday limits are guides, not deductions: an unspent grocery limit stays in Left to spend. "In hand right now" (`m.left`) appears only as a small line in the breakdown and as the Start fresh starting point.
 
 - Savings and EMIs count as money going out, so "left to spend" is honest.
 - Self transfers have no category, so they **never change** left to spend.
@@ -923,7 +933,7 @@ See §16.
 
 | Term | Meaning |
 |---|---|
-| Left to spend | Money at the start + income received − paid out |
+| Left to spend | Money for the month (start + income, counting income still to come) − planned bills, EMIs and savings − everyday spending so far |
 | Per day | What can be spent each day without missing a planned payment |
 | Money at the start | Last month's closing, or a set value for the month |
 | Repeat | A monthly rule that appears on its day for a one-tap confirm |

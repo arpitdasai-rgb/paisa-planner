@@ -64,6 +64,20 @@ Grouped by the kind of change, newest work last within each group. Dates are 202
 - iPhone: zoom on tap, rubber-band bounce, keyboard over the number pad and over sheets.
 - New account balances off by entries from the same day; 320px layouts overflowing; toasts blocking taps; dark text on a dark card colour (19 Nov).
 
+## 10 Dec: fixes from the full audit (new users, existing users, design, backend)
+- **One "Left to spend" number everywhere.** Today, Month, Replan, the breakdown sheet and the "a day" line all use the same figure: starting money + income (counting salary still to come in) − planned bills, EMIs and savings − everyday spending so far. Closed months show where they ended. The breakdown sheet now adds up to exactly that number, with "In hand right now" below it.
+- **Setup asks if this month's salary is in.** "Yes" logs it as received on the month's first day (linked to the salary repeat, so it isn't asked again) and asks only for money left over besides it. "Not yet" counts it as coming, and Today's main button becomes "Salary came in". A new user no longer sees a minus number after their first entry.
+- **Today, one thing at a time.** The tip banner hides whenever something needs you; the salary or overdue bill moves into the main button; toasts sit at the top and let taps pass through, so they never cover a button. The duplicate report icon is gone from the header (the report stays one tap away under Where the money went and in More).
+- **Forgot PIN.** The lock screen has "Forgot PIN?": after a 1-minute wait the PIN comes off and nothing is deleted. App lock copy now says plainly it's a curtain, not encryption.
+- **Sign-in works without a CDN.** The Supabase client (2.45.4, MIT) ships in `js/vendor/` and is cached offline. If sign-in still can't load, a styled screen offers Try again or "Use it on this phone for now". All loading and error screens use the current design.
+- **Expired invites stay visible** for 30 days under Settings → Family → Invited, with Send again.
+- **Usage counts asked once at the end of setup** (unticked by default, family mode only).
+- **Month, Money, Bills, Report:** no gold bar on categories without a limit; full category names wrap instead of being cut off; "Clear data for…" moved out of the plan (still in Settings → Delete data); the Money total explains how it differs from starting money; late bills read "Was due on 1 Dec, 9 days ago" everywhere; the yearly report shows a clear empty state instead of ₹0 and dashes; stale "Budget tab"/"Plan tab" copy fixed.
+- **Design:** every control is at least 44 × 44 px (small buttons, chips, month arrows, feedback and legal links); the minus sign sits tight against ₹ in big numbers; the 12 stacked token blocks in `css/app.css` are now one light set and one dark set at the top (screenshots pixel-identical before and after).
+- **Backend:** coming back to the app fetches what changed while it was in the background (incremental, at most every 20 s), so a family member's entries show without restarting. `supabase/v7.sql`: the five flagged security rules read the signed-in user once per query, and four indexes on people columns (same rules, no data change; SQL tests cover it, run twice).
+- **Lighter start-up:** the 65 help answers moved to `js/faq.js` and load the first time Help or search needs them.
+- App version `paisa-v37`.
+
 ## 20 Nov: simpler flows (one-screen replan, calmer Settings, one thing at a time)
 
 **Changed**
